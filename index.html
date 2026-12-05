@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MEXC Fast Sizer</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #0d1117; color: #f0f6fc; margin: 0; padding: 16px; }
+    h2 { margin: 0 0 12px 0; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 12px; padding: 4px 10px; border-radius: 6px; font-weight: 700; background: #21262d; }
+    .long { background: #133929; color: #3fb950; }
+    .short { background: #49191e; color: #f85149; }
+
+    .upload-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #161b22;
+      border: 1.5px dashed #58a6ff;
+      color: #58a6ff;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .upload-box:active { background: #1f2937; }
+    #scanStatus { font-size: 12px; color: #8b949e; text-align: center; margin: -6px 0 10px 0; min-height: 16px; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+    input[type="number"] { width: 100%; background: #161b22; border: 1px solid #30363d; color: #fff; padding: 12px; border-radius: 8px; font-size: 16px; font-weight: 600; }
+    input[type="number"]:focus { outline: none; border-color: #58a6ff; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 14px; margin-top: 14px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #21262d; }
+    .row:last-child { border-bottom: none; }
+    .lbl { font-size: 13px; color: #8b949e; }
+    .val-group { display: flex; align-items: center; gap: 8px; }
+    .val { font-size: 16px; font-weight: 700; }
+    .green { color: #3fb950; }
+    .red { color: #f85149; }
+    .blue { color: #58a6ff; }
+    .warn { color: #d29922; }
+    .copy-btn {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 54px;
+      text-align: center;
+    }
+    .copy-btn.copied { background: #133929; border-color: #3fb950; color: #3fb950; }
+    .fee-toggle { margin-top: 10px; font-size: 12px; color: #8b949e; display: flex; gap: 10px; }
+    .fee-toggle input { padding: 6px 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <h2>
+    <span>MEXC Fast Sizer</span>
+    <span id="sideBadge" class="badge">—</span>
+  </h2>
+
+  <label class="upload-box" for="imgInput">
+    📸 Tap to Upload Signal Screenshot
+  </label>
+  <input type="file" id="imgInput" accept="image/*" style="display:none" />
+  <div id="scanStatus"></div>
+
+  <div class="grid">
+    <div>
+      <label>Max Loss ($)</label>
+      <input type="number" id="maxLoss" value="5" step="any" inputmode="decimal" />
+    </div>
+    <div>
+      <label>Entry Price ($)</label>
+      <input type="number" id="entry" value="58.89" step="any" inputmode="decimal" />
+    </div>
+    <div>
+      <label>Stop Loss ($)</label>
+      <input type="number" id="sl" value="59.111" step="any" inputmode="decimal" />
+    </div>
+    <div>
+      <label>Take Profit ($)</label>
+      <input type="number" id="tp" value="58.448" step="any" inputmode="decimal" />
+    </div>
+  </div>
+
+  <div class="fee-toggle">
+    <div style="flex:1;">
+      <label>Entry Fee % (0.01 / 0.04)</label>
+      <input type="number" id="feeIn" value="0.04" step="any" inputmode="decimal" />
+    </div>
+    <div style="flex:1;">
+      <label>Exit Fee % (0.01 / 0.04)</label>
+      <input type="number" id="feeOut" value="0.04" step="any" inputmode="decimal" />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <span class="lbl">Position Size (Coins)</span>
+      <div class="val-group">
+        <span class="val" id="outSize">—</span>
+        <button class="copy-btn" onclick="copyVal('size', this)">Copy</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">Position Value (USDT)</span>
+      <div class="val-group">
+        <span class="val" id="outNotional">—</span>
+        <button class="copy-btn" onclick="copyVal('notional', this)">Copy</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">Max Safe Leverage</span>
+      <div class="val-group">
+        <span class="val blue" id="outMaxLev">—</span>
+        <button class="copy-btn" onclick="copyVal('lev', this)">Copy</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">Min Margin Needed ($)</span>
+      <span class="val" id="outMargin">—</span>
+    </div>
+    <div class="row">
+      <span class="lbl">Net Profit at TP (After Fees)</span>
+      <span class="val green" id="outNetProfit">—</span>
+    </div>
+    <div class="row">
+      <span class="lbl">Net Loss at SL (After Fees)</span>
+      <span class="val red" id="outNetLoss">—</span>
+    </div>
+  </div>
+
+  <script>
+    const ids = ['maxLoss', 'entry', 'sl', 'tp', 'feeIn', 'feeOut'];
+    ids.forEach(id => document.getElementById(id).addEventListener('input', calc));
+
+    let rawValues = { size: '', notional: '', lev: '' };
+
+    // Handle Image Upload & OCR
+    document.getElementById('imgInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      await scanImage(file);
+    });
+
+    // Also support Paste (Cmd+V / iOS Paste)
+    window.addEventListener('paste', async (e) => {
+      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      for (const item of items) {
+        if (item.type.indexOf('image') === 0) {
+          await scanImage(item.getAsFile());
+        }
+      }
+    });
+
+    async function scanImage(file) {
+      const status = document.getElementById('scanStatus');
+      status.textContent = 'Scanning screenshot...';
+      status.style.color = '#58a6ff';
+
+      try {
+        const result = await Tesseract.recognize(file, 'eng');
+        const text = result.data.text;
+
+        // Match labels from your scanner format (Entry Level, Stop Loss, Take Profit)
+        const entryMatch = text.match(/Entry(?:\s*Level)?\s*[:\-]?\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/i);
+        const slMatch = text.match(/Stop\s*Loss\s*[:\-]?\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/i);
+        const tpMatch = text.match(/Take\s*Profit\s*[:\-]?\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/i);
+
+        let found = 0;
+        if (entryMatch) { document.getElementById('entry').value = entryMatch[1]; found++; }
+        if (slMatch) { document.getElementById('sl').value = slMatch[1]; found++; }
+        if (tpMatch) { document.getElementById('tp').value = tpMatch[1]; found++; }
+
+        if (found > 0) {
+          status.textContent = `Extracted ${found}/3 levels (${entryMatch ? entryMatch[1] : '?'} / ${slMatch ? slMatch[1] : '?'} / ${tpMatch ? tpMatch[1] : '?'})`;
+          status.style.color = '#3fb950';
+          calc();
+        } else {
+          status.textContent = 'Could not read numbers—crop closer to the signal card.';
+          status.style.color = '#f85149';
+        }
+      } catch (err) {
+        status.textContent = 'Scan failed. Try again.';
+        status.style.color = '#f85149';
+      }
+    }
+
+    function calc() {
+      const maxLoss = parseFloat(document.getElementById('maxLoss').value);
+      const entry = parseFloat(document.getElementById('entry').value);
+      const sl = parseFloat(document.getElementById('sl').value);
+      const tp = parseFloat(document.getElementById('tp').value);
+      const fIn = (parseFloat(document.getElementById('feeIn').value) || 0) / 100;
+      const fOut = (parseFloat(document.getElementById('feeOut').value) || 0) / 100;
+
+      const badge = document.getElementById('sideBadge');
+
+      if (!maxLoss || !entry || !sl || entry === sl) {
+        badge.textContent = 'INVALID';
+        badge.className = 'badge';
+        rawValues = { size: '', notional: '', lev: '' };
+        return;
+      }
+
+      const isLong = entry > sl;
+      badge.textContent = isLong ? 'LONG' : 'SHORT';
+      badge.className = isLong ? 'badge long' : 'badge short';
+
+      const priceDiffSL = Math.abs(entry - sl);
+      const feePerUnitSL = (entry * fIn) + (sl * fOut);
+      const totalLossPerUnit = priceDiffSL + feePerUnitSL;
+
+      const size = maxLoss / totalLossPerUnit;
+      const notional = size * entry;
+
+      const slPct = priceDiffSL / entry;
+      const safeMaxLev = Math.max(1, Math.floor(1 / (slPct + fIn + fOut + 0.005)));
+      const minMargin = notional / safeMaxLev;
+
+      rawValues.size = size.toFixed(4);
+      rawValues.notional = notional.toFixed(2);
+      rawValues.lev = safeMaxLev.toString();
+
+      let netProfitText = '—';
+      if (tp > 0) {
+        const rawProfit = isLong ? (tp - entry) * size : (entry - tp) * size;
+        const tpFees = (entry * size * fIn) + (tp * size * fOut);
+        const netProfit = rawProfit - tpFees;
+        netProfitText = (netProfit >= 0 ? '+$' : '-$') + Math.abs(netProfit).toFixed(2);
+        document.getElementById('outNetProfit').className = netProfit >= 0 ? 'val green' : 'val warn';
+      }
+
+      document.getElementById('outSize').textContent = rawValues.size;
+      document.getElementById('outNotional').textContent = '$' + rawValues.notional;
+      document.getElementById('outMaxLev').textContent = rawValues.lev + 'x';
+      document.getElementById('outMargin').textContent = '$' + minMargin.toFixed(2);
+      document.getElementById('outNetProfit').textContent = netProfitText;
